@@ -131,7 +131,7 @@
     "marked": "^18.0.14",
     "pa11y": "^10.0.0",
     "publint": "^0.3.24",
-    "puppeteer": "^25.12.0",
+    "puppeteer": "^26.0.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-router": "^8.4.0",
