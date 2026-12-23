@@ -1,0 +1,25 @@
+name: links
+
+# External links depend on other people's servers, so they are checked on a schedule and gate
+# neither pull requests nor deployments.
+on:
+  schedule:
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  external:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          browser: 'true'
+          docs-tools: 'true'
+      - run: pnpm run build
+      - run: pnpm run docs:build
+      - run: pnpm run docs:audit links

@@ -78,7 +78,8 @@ jobs:
           name: docs-dist
           path: docs/dist
       - run: pnpm run build
-      - run: pnpm run docs:audit ${{ matrix.audits }}
+      # External links are checked weekly by links.yml.
+      - run: pnpm run docs:audit ${{ matrix.audits }} --set links.checkExternal=false
       - if: always() && matrix.group == 'lighthouse'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -144,3 +145,4 @@ jobs:
           pnpm run docs:audit security links privacy
           --origin https://ljs360d.github.io/vidimus
           --set severity.security=warn
+          --set links.checkExternal=false

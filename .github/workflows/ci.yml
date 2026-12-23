@@ -1,10 +1,13 @@
 name: ci
 
+# Pull requests, plus renovate/** branches so Renovate can merge them without a PR once green.
 on:
   pull_request:
+  push:
+    branches: ['renovate/**']
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -12,6 +15,8 @@ permissions:
 
 jobs:
   test:
+    # The push event already covers Renovate's own branches.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository || !startsWith(github.head_ref, 'renovate/')
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     strategy:
@@ -25,10 +30,10 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           browser: 'true'
-      - run: pnpm run typecheck
       - run: pnpm run test:coverage
 
   lint:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository || !startsWith(github.head_ref, 'renovate/')
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
@@ -37,32 +42,55 @@ jobs:
         with:
           node-version: '26'
       - run: pnpm run lint
+      - run: pnpm run typecheck
       - run: pnpm run knip
       - run: pnpm run build
       - run: pnpm run lint:pkg
 
   smoke:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository || !startsWith(github.head_ref, 'renovate/')
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: pnpm run smoke
+
+  # Building the docs takes seconds, so each group builds its own copy instead of waiting for one.
+  # External links are left to links.yml: a slow third-party site must not hold up a merge.
+  docs:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository || !startsWith(github.head_ref, 'renovate/')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: static
+            audits: seo security html budget assets csp links
+          - group: browser
+            audits: a11y r12s privacy forms
+          - group: lighthouse
+            audits: lighthouse
+          - group: shots
+            audits: shots --set severity.shots=warn
+    name: docs (${{ matrix.group }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
         with:
           browser: 'true'
           docs-tools: 'true'
-      - run: pnpm run smoke
-      - id: docs-build
-        run: pnpm run docs:build
-      - run: pnpm run docs:audit
-      - if: ${{ !cancelled() && steps.docs-build.outcome == 'success' }}
+      - run: pnpm run build
+      - run: pnpm run docs:build
+      - if: matrix.group == 'shots'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: docs/.vidimus/shots/baseline
           key: docs-shots-${{ github.sha }}
           restore-keys: docs-shots-
-      - if: ${{ !cancelled() && steps.docs-build.outcome == 'success' }}
-        run: pnpm run docs:audit shots --set severity.shots=warn
-      - if: ${{ !cancelled() && steps.docs-build.outcome == 'success' }}
+      - run: pnpm run docs:audit ${{ matrix.audits }} --set links.checkExternal=false
+      - if: ${{ !cancelled() && matrix.group == 'shots' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: shots

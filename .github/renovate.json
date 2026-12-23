@@ -2,24 +2,63 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended",
+    ":dependencyDashboard",
     ":semanticCommitTypeAll(chore)",
     "helpers:pinGitHubActionDigests"
   ],
+  "timezone": "Europe/Rome",
+  "schedule": ["before 9am"],
+  "prConcurrentLimit": 10,
+  "prHourlyLimit": 0,
+  "postUpdateOptions": ["pnpmDedupe"],
   "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
   "lockFileMaintenance": { "enabled": true },
+  "vulnerabilityAlerts": {
+    "schedule": ["at any time"],
+    "labels": ["security"],
+    "automerge": true,
+    "automergeType": "branch",
+    "minimumReleaseAge": null
+  },
   "packageRules": [
     {
+      "description": "Peer ranges are the supported versions, widened by hand",
       "matchDepTypes": ["peerDependencies"],
       "enabled": false
     },
     {
+      "description": "Types follow the oldest supported Node",
+      "matchPackageNames": ["@types/node"],
+      "allowedVersions": "<23"
+    },
+    {
+      "description": "Batch non-major dev dependencies",
       "matchDepTypes": ["devDependencies"],
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "dev dependencies"
     },
     {
-      "matchPackageNames": ["@types/node"],
-      "allowedVersions": "<23"
+      "description": "Batch toolchain and actions",
+      "matchManagers": ["mise", "github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "toolchain & actions"
+    },
+    {
+      "description": "Hugo, Zola and mdBook are 0.x and break on minors; keep them from blocking the rest of the toolchain",
+      "matchDepNames": ["hugo", "zola", "mdbook"],
+      "groupName": "docs generators"
+    },
+    {
+      "description": "pnpm is pinned in both mise.toml and package.json packageManager; bump them in one PR. matchDepNames: mise's pnpm has a different packageName",
+      "matchDepNames": ["pnpm"],
+      "groupName": "pnpm"
+    },
+    {
+      "description": "Automerge non-major updates once CI is green on the renovate/** branch (no PR); a failing check opens a regular PR",
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest", "lockFileMaintenance"],
+      "automerge": true,
+      "automergeType": "branch"
     }
   ]
 }
