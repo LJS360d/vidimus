@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ site.Language.LanguageCode }}">
+<html lang="{{ site.Language.Locale }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -41,7 +41,7 @@
   </div>
   <footer class="foot">
     <p>MIT licensed. Rendered by Hugo {{ hugo.Version }} with a handwritten theme: no JavaScript, a strict meta CSP.</p>
-    <p>{{ site.Data.site.dogfoodNote }} <a href="{{ site.Home.RelPermalink }}flavors/">Why</a>.</p>
+    <p>{{ hugo.Data.site.dogfoodNote }} <a href="{{ site.Home.RelPermalink }}flavors/">Why</a>.</p>
   </footer>
 </body>
 </html>

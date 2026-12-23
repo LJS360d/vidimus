@@ -1,5 +1,5 @@
 baseURL = 'https://ljs360d.github.io/vidimus/hugo/'
-languageCode = 'en'
+locale = 'en'
 title = 'vidimus'
 disableKinds = ['taxonomy', 'term', 'rss', 'sitemap', '404', 'robotstxt']
 enableGitInfo = false

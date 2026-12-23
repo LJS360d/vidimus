@@ -1,6 +1,6 @@
 {{- $current := .Params.docslug -}}
 <nav class="sidebar" aria-label="Docs">
-  {{- range site.Data.nav }}
+  {{- range hugo.Data.nav }}
   <h2>{{ .text }}</h2>
   <ul>
     {{- range .items }}
